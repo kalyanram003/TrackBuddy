@@ -43,7 +43,7 @@ Tests: `./mvnw test` in `Backend` (uses Testcontainers, needs Docker) and `npm t
 
 ## Env vars
 
-Backend: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `PORT`, `CORS_ALLOWED_ORIGINS`, `ALLOW_SIGNUP`, `OPENAI_API_KEY`, `OPENAI_API_URL`, `OPENAI_MODEL`, `MAILERSEND_API_KEY`, `MAILERSEND_FROM_EMAIL`, `MAILERSEND_FROM_NAME`, `SWAGGER_ENABLED` (api docs, off unless `true`)
+Backend: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (at least 32 characters, the app refuses to start otherwise), `PORT`, `CORS_ALLOWED_ORIGINS`, `ALLOW_SIGNUP`, `OPENAI_API_KEY`, `OPENAI_API_URL`, `OPENAI_MODEL`, `MAILERSEND_API_KEY`, `MAILERSEND_FROM_EMAIL`, `MAILERSEND_FROM_NAME`, `SWAGGER_ENABLED` (api docs, off unless `true`)
 
 Frontend: `VITE_API_URL`
 

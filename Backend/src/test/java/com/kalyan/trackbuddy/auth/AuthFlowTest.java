@@ -58,6 +58,61 @@ class AuthFlowTest extends ApiTestSupport {
     }
 
     @Test
+    void loginLocksAfterTenWrongPasswords() throws Exception {
+        register("owner@example.com");
+        String wrong = toJson(Map.of("email", "owner@example.com", "password", "wrong-pass"));
+        for (int i = 0; i < 10; i++) {
+            mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrong))
+                    .andExpect(status().isUnauthorized());
+        }
+        // even the right password waits now, so guessing stops
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toJson(Map.of("email", "owner@example.com", "password", "password123"))))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void hugeLoginPasswordIs401Not500() throws Exception {
+        register("me@example.com");
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toJson(Map.of("email", "me@example.com", "password", "x".repeat(500)))))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void emailOver254Is400() throws Exception {
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toJson(Map.of("email", "a".repeat(250) + "@example.com", "password", "password123"))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void twoFirstSignupsAtOnceMakeOneUser() throws Exception {
+        int n = 6;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(n);
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            String body = toJson(Map.of("email", "racer" + i + "@example.com", "password", "password123"));
+            results.add(pool.submit(() -> {
+                go.await();
+                return mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
+                        .andReturn().getResponse().getStatus();
+            }));
+        }
+        go.countDown();
+        int created = 0;
+        for (var r : results) if (r.get() == 201) created++;
+        pool.shutdown();
+
+        org.assertj.core.api.Assertions.assertThat(created).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from users", Long.class)).isEqualTo(1);
+    }
+
+    @Test
     void wrongPasswordIs401() throws Exception {
         register("me@example.com");
 

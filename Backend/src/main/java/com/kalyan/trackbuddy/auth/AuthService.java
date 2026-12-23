@@ -6,6 +6,7 @@ import java.util.Locale;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,15 +28,22 @@ public class AuthService {
     private final PasswordEncoder encoder;
     private final JwtService jwt;
     private final ListService lists;
+    private final LoginLimiter limiter;
+    private final JdbcTemplate jdbc;
     private final boolean allowSignup;
+    // compared against when the email is unknown, so a wrong email takes as long as a wrong password
+    private final String dummyHash;
 
     public AuthService(UserRepository users, PasswordEncoder encoder, JwtService jwt, ListService lists,
-            @Value("${app.signup.allow:false}") boolean allowSignup) {
+            LoginLimiter limiter, JdbcTemplate jdbc, @Value("${app.signup.allow:false}") boolean allowSignup) {
         this.users = users;
         this.encoder = encoder;
         this.jwt = jwt;
         this.lists = lists;
+        this.limiter = limiter;
+        this.jdbc = jdbc;
         this.allowSignup = allowSignup;
+        this.dummyHash = encoder.encode("not-a-real-password");
     }
 
     @Transactional
@@ -44,6 +52,8 @@ public class AuthService {
         if (req.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password can be at most 72 bytes");
         }
+        // one sign up at a time, so two people racing for "first user" can't both get in
+        jdbc.execute("select pg_advisory_xact_lock(4242)");
         // personal app: only the first account can sign up unless ALLOW_SIGNUP=true
         if (users.count() > 0 && !allowSignup) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sign up is closed");
@@ -59,9 +69,17 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest req) {
-        User user = users.findByEmail(normalize(req.email()))
-                .filter(u -> encoder.matches(req.password(), u.getPasswordHash()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email or password"));
+        String email = normalize(req.email());
+        if (limiter.isLocked(email)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many tries. Wait 15 minutes and try again");
+        }
+        User user = users.findByEmail(email).orElse(null);
+        boolean ok = encoder.matches(req.password(), user != null ? user.getPasswordHash() : dummyHash) && user != null;
+        if (!ok) {
+            limiter.failed(email);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email or password");
+        }
+        limiter.succeeded(email);
         return new AuthResponse(jwt.issue(user.getId()), UserDto.of(user));
     }
 

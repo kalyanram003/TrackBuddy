@@ -27,8 +27,9 @@ public class JwtService {
     private final Clock clock;
 
     public JwtService(@Value("${app.jwt.secret}") String secret, Clock clock) {
-        if (secret == null || secret.isBlank()) {
-            throw new IllegalStateException("JWT_SECRET is not set");
+        // a short secret can be guessed offline from any token, so refuse to start
+        if (secret == null || secret.length() < 32) {
+            throw new IllegalStateException("JWT_SECRET must be set and at least 32 characters");
         }
         this.key = Keys.hmacShaKeyFor(sha256(secret));
         this.clock = clock;
