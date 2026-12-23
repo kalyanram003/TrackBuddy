@@ -13,11 +13,16 @@ export function AppShell({ quickAdd }: { quickAdd?: ReactNode }) {
   const pileRef = useRef<HTMLButtonElement>(null)
   const countRef = useRef<HTMLSpanElement>(null)
   const [done, setDone] = useState(0)
+  const openPile = useRef<(() => void) | undefined>(undefined)
   const [toast, setToast] = useState<ToastState | null>(null)
   const timer = useRef<number | undefined>(undefined)
 
-  const bumpDone = useCallback((delta: number) => {
-    setDone((d) => Math.max(0, d + delta))
+  const setPile = useCallback((count: number, onOpen?: () => void) => {
+    setDone(count)
+    openPile.current = onOpen
+  }, [])
+
+  const pulsePile = useCallback(() => {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (reduce) return
     countRef.current?.animate?.([{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,1.4,.5,1)' })
@@ -30,7 +35,7 @@ export function AppShell({ quickAdd }: { quickAdd?: ReactNode }) {
     timer.current = window.setTimeout(() => setToast(null), 3600)
   }, [])
 
-  const dock = useMemo<Dock>(() => ({ pileRef, bumpDone, toast: showToast }), [bumpDone, showToast])
+  const dock = useMemo<Dock>(() => ({ pileRef, setPile, pulsePile, toast: showToast }), [setPile, pulsePile, showToast])
 
   return (
     <DockContext.Provider value={dock}>
@@ -42,9 +47,9 @@ export function AppShell({ quickAdd }: { quickAdd?: ReactNode }) {
       </AnimatePresence>
 
       <div className="dock">
-        <button ref={pileRef} className="pile" aria-label={`Done today: ${done}`}>
+        <button ref={pileRef} className="pile" aria-label={`Done today: ${done}`} onClick={() => openPile.current?.()}>
           <span className="cards" aria-hidden><i /><i /><i /></span>
-          <span className="pile-label">Done</span> <span className="count" ref={countRef}>{done}</span>
+          <span className="pile-label">Done</span> <span className="count" ref={countRef} key={done}>{done}</span>
         </button>
         {quickAdd ?? <input className="dock-input" placeholder="Add a task or a thought" aria-label="Add a task or a thought" />}
         <button className="mic" aria-label="Talk (coming in the next update)" onClick={() => showToast('Voice capture arrives in the next update')}>
@@ -63,6 +68,3 @@ export function AppShell({ quickAdd }: { quickAdd?: ReactNode }) {
     </DockContext.Provider>
   )
 }
-
-/** lets the Today page set the starting count of the done pile */
-export { DockContext }

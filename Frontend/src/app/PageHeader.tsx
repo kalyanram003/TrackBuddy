@@ -10,7 +10,7 @@ const links = [
   { to: '/settings', label: 'Settings' },
 ]
 
-export function PageHeader({ children, extra, folded }: { children: ReactNode; extra?: ReactNode; folded?: boolean }) {
+export function PageHeader({ children, extra, below, folded }: { children: ReactNode; extra?: ReactNode; below?: ReactNode; folded?: boolean }) {
   const [menu, setMenu] = useState(false)
   const [theme, setT] = useState(getTheme())
   return (
@@ -29,6 +29,7 @@ export function PageHeader({ children, extra, folded }: { children: ReactNode; e
           <button className="round menu-btn" aria-label="Open menu" onClick={() => setMenu(true)}><MenuIcon /></button>
         </div>
       </div>
+      {below}
       <AnimatePresence>
         {menu && (
           <>
