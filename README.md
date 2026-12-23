@@ -43,10 +43,14 @@ Tests: `./mvnw test` in `Backend` (uses Testcontainers, needs Docker) and `npm t
 
 ## Env vars
 
-Backend: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `PORT`, `CORS_ALLOWED_ORIGINS`, `ALLOW_SIGNUP`, `OPENAI_API_KEY`, `OPENAI_API_URL`, `OPENAI_MODEL`, `MAILERSEND_API_KEY`, `MAILERSEND_FROM_EMAIL`, `MAILERSEND_FROM_NAME`
+Backend: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `PORT`, `CORS_ALLOWED_ORIGINS`, `ALLOW_SIGNUP`, `OPENAI_API_KEY`, `OPENAI_API_URL`, `OPENAI_MODEL`, `MAILERSEND_API_KEY`, `MAILERSEND_FROM_EMAIL`, `MAILERSEND_FROM_NAME`, `SWAGGER_ENABLED` (api docs, off unless `true`)
 
 Frontend: `VITE_API_URL`
 
 ## Deploy
 
-`render.yaml` sets up both services on Render. Secrets are entered in the Render dashboard.
+- **Backend on Render** (free, Docker). `render.yaml` sets it up. Secrets go in the Render dashboard, never in the repo. Health check: `/api/health`
+- **Frontend on Vercel.** Import the repo, set the root directory to `Frontend`, and add `VITE_API_URL` = the Render URL. `Frontend/vercel.json` handles the SPA routes
+- **Database on Neon.** Use the connection string with `sslmode=require`
+- **Keep awake.** Render free sleeps after 15 min idle. `.github/workflows/keep-awake.yml` pings `/api/health` every 10 min. Set the repo variable `BACKEND_URL` to turn it on. One service always on is about 744 hours a month, inside the 750 free hours, so keep only this one free service on Render
+- After deploy, set `CORS_ALLOWED_ORIGINS` on Render to the Vercel URL, then register straight away (the first account owns the app, signup closes after it)
