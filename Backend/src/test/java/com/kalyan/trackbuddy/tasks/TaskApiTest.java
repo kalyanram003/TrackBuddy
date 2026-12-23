@@ -230,6 +230,37 @@ class TaskApiTest extends ApiTestSupport {
     }
 
     @Test
+    void patchNotesOver10000Is400() throws Exception {
+        String token = register("me@example.com");
+        long id = createTaskId(token, Map.of("title", "x"));
+        mvc.perform(patch("/api/tasks/" + id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toJson(Map.of("notes", "n".repeat(10001)))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cannotMoveTaskIntoOtherUsersListOrReadIt() throws Exception {
+        jdbc.execute("INSERT INTO users (email, password_hash, timezone) VALUES ('other@example.com', 'x', 'UTC')");
+        long otherUser = jdbc.queryForObject("select id from users where email = 'other@example.com'", Long.class);
+        jdbc.update("INSERT INTO task_lists (user_id, name, color, position, is_inbox) VALUES (?, 'Secret', '#4F86BF', 0, false)", otherUser);
+        long otherList = jdbc.queryForObject("select id from task_lists where name = 'Secret'", Long.class);
+        jdbc.update("INSERT INTO tasks (user_id, list_id, title) VALUES (?, ?, 'private plan')", otherUser, otherList);
+        String token = register("me@example.com");
+        long mine = createTaskId(token, Map.of("title", "mine"));
+
+        mvc.perform(patch("/api/tasks/" + mine)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toJson(Map.of("listId", otherList))))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/tasks?listId=" + otherList).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void blankTitleIs400() throws Exception {
         String token = register("me@example.com");
 

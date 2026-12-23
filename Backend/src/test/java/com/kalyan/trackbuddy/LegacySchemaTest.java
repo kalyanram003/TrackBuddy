@@ -34,6 +34,10 @@ class LegacySchemaTest {
         jdbc.execute("create schema legacy");
         jdbc.execute("create table legacy.team (id bigint primary key)");
         jdbc.execute("create table legacy.users (id bigint primary key, email varchar(255))");
+        // leftovers seen on neon: an older v1 naming and neon's sample table
+        jdbc.execute("create table legacy.teams (id bigint primary key)");
+        jdbc.execute("create table legacy.team_memberships (id bigint primary key)");
+        jdbc.execute("create table legacy.playing_with_neon (id int)");
 
         Flyway.configure()
                 .dataSource(dataSource)
@@ -46,7 +50,8 @@ class LegacySchemaTest {
 
         List<String> tables = jdbc.queryForList(
                 "select table_name from information_schema.tables where table_schema = 'legacy'", String.class);
-        assertThat(tables).contains("users", "task_lists", "tasks").doesNotContain("team");
+        assertThat(tables).contains("users", "task_lists", "tasks")
+                .doesNotContain("team", "teams", "team_memberships", "playing_with_neon");
         jdbc.execute("drop schema legacy cascade");
     }
 }

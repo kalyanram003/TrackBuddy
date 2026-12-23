@@ -64,7 +64,11 @@ public class TaskService {
             if (title.isEmpty() || title.length() > 500) bad("title must be 1 to 500 characters");
             t.setTitle(title);
         }
-        if (body.has("notes")) t.setNotes(textOrNull(body, "notes"));
+        if (body.has("notes")) {
+            String notes = textOrNull(body, "notes");
+            if (notes != null && notes.length() > 10000) bad("notes can be at most 10000 characters");
+            t.setNotes(notes);
+        }
         if (body.has("listId")) {
             if (body.get("listId").isNull()) bad("listId can not be null");
             t.setListId(lists.requireOwned(userId, body.get("listId").asLong()).getId());

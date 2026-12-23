@@ -1,23 +1,17 @@
-# Build Spring Boot backend only
-FROM maven:3.9.6-eclipse-temurin-21 AS backend-build
-WORKDIR /app/backend
-
-# Copy only maven files first to leverage layer caching
-COPY pom.xml .
-RUN mvn dependency:go-offline
-
-# Copy backend source
-COPY . ./
-
-# Build the project (skip tests for faster builds in CI by default)
-RUN mvn clean package -DskipTests
-
-# Runtime image
-FROM eclipse-temurin:21-jre
+# build
+FROM maven:3.9.6-eclipse-temurin-21 AS build
 WORKDIR /app
+COPY pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY src ./src
+RUN mvn -B -q clean package -DskipTests
 
-# Copy built jar from the backend build stage
-COPY --from=backend-build /app/backend/target/*.jar app.jar
-
+# run, as a normal user not root
+FROM eclipse-temurin:21-jre
+RUN useradd --system --uid 10001 --no-create-home app
+WORKDIR /app
+COPY --from=build --chown=app:app /app/target/*.jar app.jar
+USER app
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# render free has 512 mb, keep the heap inside it
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]

@@ -26,9 +26,10 @@ export function useCompleteMotion() {
     svg.setAttribute('viewBox', `0 0 ${w} 18`)
     svg.setAttribute('aria-hidden', 'true')
     svg.style.width = `${w}px`
-    svg.innerHTML = `<path d="M2 11 C ${w * 0.25} 6, ${w * 0.5} 14, ${w * 0.75} 8 S ${w - 6} 10, ${w - 2} 7"/>`
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', `M2 11 C ${w * 0.25} 6, ${w * 0.5} 14, ${w * 0.75} 8 S ${w - 6} 10, ${w - 2} 7`)
+    svg.appendChild(path)
     title.parentElement?.appendChild(svg)
-    const path = svg.querySelector('path')!
     const len = path.getTotalLength?.() ?? w
     path.style.strokeDasharray = `${len}`
     await path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
