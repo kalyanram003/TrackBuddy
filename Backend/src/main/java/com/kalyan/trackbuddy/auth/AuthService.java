@@ -18,6 +18,7 @@ import com.kalyan.trackbuddy.auth.dto.UpdateMeRequest;
 import com.kalyan.trackbuddy.auth.dto.UserDto;
 import com.kalyan.trackbuddy.common.security.JwtService;
 import com.kalyan.trackbuddy.common.web.NotFoundException;
+import com.kalyan.trackbuddy.lists.ListService;
 
 @Service
 public class AuthService {
@@ -25,13 +26,15 @@ public class AuthService {
     private final UserRepository users;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final ListService lists;
     private final boolean allowSignup;
 
-    public AuthService(UserRepository users, PasswordEncoder encoder, JwtService jwt,
+    public AuthService(UserRepository users, PasswordEncoder encoder, JwtService jwt, ListService lists,
             @Value("${app.signup.allow:false}") boolean allowSignup) {
         this.users = users;
         this.encoder = encoder;
         this.jwt = jwt;
+        this.lists = lists;
         this.allowSignup = allowSignup;
     }
 
@@ -47,6 +50,7 @@ public class AuthService {
         }
         String zone = req.timezone() == null ? null : validZone(req.timezone());
         User user = users.save(new User(email, encoder.encode(req.password()), req.name(), zone));
+        lists.createInbox(user.getId());
         return new AuthResponse(jwt.issue(user.getId()), UserDto.of(user));
     }
 
