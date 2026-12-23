@@ -1,96 +1,52 @@
-# Track Buddy ✅📅  
+# TrackBuddy
 
-## Overview  
-**Track Buddy** is a backend application built with **Java Spring Boot** and MySQL that helps you manage tasks, users, and schedules efficiently. It combines essential task management tools with powerful features like PDF reporting, AI-powered prioritization, email notifications, and event-driven alerts. It’s designed with clean architecture, security, and scalability in mind.
+My daily planner. It replaces my notes app for tasks, lists and (soon) thoughts and goals.
 
-**Visit now →** [trackbuddy.onrender.com](https://trackbuddy.onrender.com/swagger-ui/index.html)
+Each day is a sheet of paper. Today's sheet sits on top with tomorrow peeking under it. Tick a task and it gets struck through and flies into the Done pile. It works on phone and laptop and installs like an app (PWA), in light and dark.
 
-## Features  
-👥 **User Management** — Create, update, and manage users, with support for roles, permissions, and authentication via JWT.
+The old team task tracker (v1) lives on the `archive/v1-remote-work-tracker` branch and the `v1-final` tag.
 
-📝 **Task Management** — Add, update, delete, and fetch tasks.
+## What works now (stage 1)
 
-🔍 **Basic Task Filtering** — Quickly filter tasks by status, due date, or assigned user.
+- Login. Only the first account can sign up, after that signup is closed
+- Today: schedule with times, anytime tasks, tasks left from earlier days, quick add, edit sheet, swipe left to move to tomorrow
+- Lists with colours. Deleting a list moves its tasks to Inbox
+- "Today" follows your timezone (set in Settings)
 
-🏷️ **Tagging & Categories** — Organize tasks with tags and categories for better searchability.
+Coming next: voice capture, thoughts and goals, reminders, day planning. See `docs/specs/`.
 
-📄 **PDF Report Generation** — Export task lists or filtered results into professional PDF reports.
+## Stack
 
-🗄️ **Database Integration** — MySQL database with JPA for persistence.
+- `Backend/` Spring Boot 3.5, Java 21, PostgreSQL (Neon), Flyway, JWT
+- `Frontend/` Vite, React 19, TypeScript, Tailwind v4, motion, TanStack Query, vite-plugin-pwa
 
-📧 **Email Notifications** — Automatically send task reminders or updates via email.
+## Run locally
 
-⏳ **Scheduling** — Schedule recurring tasks and reminders.
+Backend (needs Java 21 and a Postgres database):
 
-📊 **Improved Task Metadata** — Store additional details like priority, estimated completion time, and dependencies.
+```bash
+cd Backend
+cp .env.example .env   # fill in the values
+./mvnw spring-boot:run
+```
 
-🤖 **AI Assistance** — Get task prioritization suggestions and productivity tips based on your task list.
+Frontend:
 
-🔐 **JWT Authentication** — Secure APIs with token-based authentication.
+```bash
+cd Frontend
+cp .env.example .env   # VITE_API_URL=http://localhost:8080
+npm install
+npm run dev
+```
 
-⚡ **Event-Driven Alerts** — Real-time alerts triggered by task deadlines or status changes.
+Tests: `./mvnw test` in `Backend` (uses Testcontainers, needs Docker) and `npm test` in `Frontend`.
 
-📜 **API Documentation** — Fully documented REST APIs with Swagger for easy testing.
+## Env vars
 
-## Tech Stack  
-**Backend**              : Java 17, Spring Boot, Spring Data JPA
+Backend: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `PORT`, `CORS_ALLOWED_ORIGINS`, `ALLOW_SIGNUP`, `OPENAI_API_KEY`, `OPENAI_API_URL`, `OPENAI_MODEL`, `MAILERSEND_API_KEY`, `MAILERSEND_FROM_EMAIL`, `MAILERSEND_FROM_NAME`
 
-**Database**             : MySQL (Production) and H2 (Testing)
+Frontend: `VITE_API_URL`
 
-**PDF Generation**       : iText
+## Deploy
 
-**Scheduling**           : Spring Scheduler
-
-**Email**                : JavaMailSender
-
-**AI Assistance**        : Custom AI Service Integration
-
-**Authentication**       : JWT
-
-**API Docs**             : Springdoc OpenAPI (Swagger UI)
-
-**Build Tool**           : Maven
-
-**Version Control**      : Git, GitHub
-
-
-## Project Structure
-
-**src/
- 
- ├── controller/    --> Exposes REST APIs
- 
- ├── service/       --> Business logic
- 
- ├── repository/    --> Database access (JPA)
-
- ├── Enums/         --> Enum classes
- 
- ├── model/         --> Entity classes
- 
- ├── Scheduler/     --> Scheduler class
- 
- └── util/          --> Utility classes for PDF generation, API integration
-
-
- ## Setup Instructions
-
-**Clone the repository**  :  git clone https://github.com/kalyanram003/TrackBuddy.git 
-
-**Build the project**      :  ./mvnw clean install 
-
-**Run the application**    :  ./mvnw spring-boot:run
-
-**Access the APIs at**     :  http://localhost:8080/...
-
-
-## Important APIs
-
-Endpoint                             ------>   Description
-POST /api/users                      ------>   	Add a new user
-POST /api/tasks                      ------>   	Create a new task
-GET /api/tasks                       ------>   	Fetch all tasks (with filters)
-GET /api/tasks/{id}                  ------>   	Fetch task by ID
-GET /api/tasks/pdf                   ------>   	Generate and download task list PDF
-POST /api/auth/login                 ------>   	User login (JWT)
-GET /api/docs                        ------>   	Swagger UI for API documentation
+`render.yaml` sets up both services on Render. Secrets are entered in the Render dashboard.
