@@ -19,5 +19,5 @@ WORKDIR /app
 # Copy built jar from the backend build stage
 COPY --from=backend-build /app/backend/target/*.jar app.jar
 
-EXPOSE 8082
+EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
