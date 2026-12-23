@@ -1,0 +1,14 @@
+@import url('https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap');
+@import 'tailwindcss';
+@import './styles/tokens.css';
+
+@theme {
+  --font-sans: 'Schibsted Grotesk', system-ui, sans-serif;
+  --color-desk: var(--desk);
+  --color-sheet: var(--sheet);
+  --color-sheet2: var(--sheet2);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-rule: var(--rule);
+  --color-mark: var(--mark);
+}

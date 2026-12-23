@@ -1,0 +1,49 @@
+/* paper on a desk, see docs/design/paper-prototype.html */
+:root {
+  color-scheme: light dark;
+  --desk: light-dark(#e6e7e9, #0f0f10);
+  --sheet: light-dark(#ffffff, #1c1c1e);
+  --sheet2: light-dark(#f3f4f5, #242427);
+  --sheet3: light-dark(#ebecee, #2b2b2f);
+  --ink: light-dark(#1c1d1f, #ededef);
+  --ink2: light-dark(#62656c, #a3a5ac);
+  --rule: light-dark(#e7e8ea, #2e2e32);
+  --mark: #ffe45c;
+  --mark-ink: #1c1d1f;
+  --sage: light-dark(#6e9a6a, #8db889);
+  --sky: light-dark(#4f86bf, #86b2de);
+  --apricot: light-dark(#d9823b, #f0a868);
+  --lilac: light-dark(#8a72c4, #b5a2e4);
+  --danger: light-dark(#c8432b, #ff8a73);
+  --shadow: light-dark(0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 0 rgba(255, 255, 255, 0.06) inset);
+  --lift: light-dark(0 24px 48px -18px rgba(28, 29, 31, 0.28), 0 28px 60px -16px rgba(0, 0, 0, 0.75));
+  --edge: light-dark(0 1px 2px rgba(28, 29, 31, 0.08), 0 1px 2px rgba(0, 0, 0, 0.5));
+  --spring: cubic-bezier(0.2, 1.2, 0.3, 1);
+  --ease: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --font: 'Schibsted Grotesk', system-ui, sans-serif;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body {
+  background: var(--desk);
+  color: var(--ink);
+  font: 16px/1.5 var(--font);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.4s, color 0.4s;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+input, textarea, select { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

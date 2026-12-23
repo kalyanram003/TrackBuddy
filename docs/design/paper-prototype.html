@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrackBuddy paper prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  color-scheme:light dark;
+  --desk:light-dark(#E6E7E9,#0F0F10);
+  --sheet:light-dark(#FFFFFF,#1C1C1E);
+  --sheet2:light-dark(#F3F4F5,#242427);
+  --sheet3:light-dark(#EBECEE,#2B2B2F);
+  --ink:light-dark(#1C1D1F,#EDEDEF);
+  --ink2:light-dark(#62656C,#A3A5AC);
+  --rule:light-dark(#E7E8EA,#2E2E32);
+  --mark:#FFE45C;
+  --markInk:#1C1D1F;
+  --sage:light-dark(#6E9A6A,#8DB889);
+  --sky:light-dark(#4F86BF,#86B2DE);
+  --apricot:light-dark(#D9823B,#F0A868);
+  --lilac:light-dark(#8A72C4,#B5A2E4);
+  --shadow:light-dark(0 1px 0 rgba(255,255,255,.9) inset,0 1px 0 rgba(255,255,255,.06) inset);
+  --lift:light-dark(0 24px 48px -18px rgba(28,29,31,.28),0 28px 60px -16px rgba(0,0,0,.75));
+  --edge:light-dark(0 1px 2px rgba(28,29,31,.08),0 1px 2px rgba(0,0,0,.5));
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--desk);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;transition:background .4s,color .4s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:8px}
+.app{max-width:1180px;margin:0 auto;padding:0 16px 140px}
+
+/* header that folds into a bar as you scroll, driven by --p (0..1) */
+.top{position:sticky;top:0;z-index:20;padding:18px 0 10px;background:var(--desk);transition:background .4s}
+.top::after{content:"";position:absolute;left:-16px;right:-16px;top:100%;height:22px;background:linear-gradient(var(--desk),transparent);pointer-events:none}
+.row{display:flex;align-items:flex-end;gap:16px}
+.date{display:flex;align-items:flex-end;gap:12px;transform-origin:left bottom;transform:scale(calc(1 - var(--p,0)*.42))}
+.day{font-weight:800;font-size:88px;line-height:.82;letter-spacing:-.04em}
+.when{padding-bottom:6px;line-height:1.15}
+.when b{display:block;font-size:20px;font-weight:700}
+.when span{color:var(--ink2);font-size:15px}
+.spacer{flex:1}
+.meter{display:flex;align-items:center;gap:10px;padding-bottom:6px}
+.meter svg{width:46px;height:46px}
+.meter .arc{transition:stroke-dashoffset .9s cubic-bezier(.2,.9,.2,1)}
+.meter p{margin:0;font-size:14px;color:var(--ink2);line-height:1.2}
+.meter strong{display:block;color:var(--ink);font-size:17px}
+.theme{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sheet);box-shadow:var(--edge);margin-bottom:4px}
+.theme svg{width:20px;height:20px}
+.week{display:flex;gap:6px;margin-top:14px;overflow-x:auto;scrollbar-width:none;max-height:70px;transition:max-height .4s cubic-bezier(.2,.9,.2,1),opacity .25s,margin .4s}
+.folded .week{max-height:0;opacity:0;margin-top:0}
+.week button{flex:none;width:52px;height:56px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--ink2);background:color-mix(in srgb,var(--sheet) 55%,transparent)}
+.week button b{font-size:18px;color:var(--ink)}
+.week button[aria-current]{background:var(--ink);color:var(--desk)}
+.week button[aria-current] b{color:var(--desk)}
+
+/* the stack: today on top, tomorrow and later peeking behind */
+.board{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:10px}
+@media(min-width:900px){.board{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
+.stack{position:relative;padding-bottom:26px}
+.ghost{position:absolute;left:0;right:0;top:0;bottom:0;border-radius:26px;background:var(--sheet2);box-shadow:var(--edge)}
+.ghost.g1{transform:translateY(calc(14px + var(--p,0)*10px)) scale(.965);background:var(--sheet2)}
+.ghost.g2{transform:translateY(calc(26px + var(--p,0)*22px)) scale(.93);background:var(--sheet3)}
+.ghost span{position:absolute;bottom:6px;left:24px;font-size:12px;color:var(--ink2)}
+.sheet{position:relative;background:var(--sheet);border-radius:26px;box-shadow:var(--shadow),var(--lift);padding:22px 22px 18px;transition:background .4s}
+.flag{position:absolute;top:-12px;right:22px;display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:10px 10px 4px 4px;background:var(--apricot);color:#fff;font-size:14px;font-weight:600;box-shadow:var(--edge);transform:rotate(1.5deg)}
+h2{margin:0;font-size:15px;font-weight:600;color:var(--ink2)}
+.sec{margin-top:18px}
+.sec:first-child{margin-top:0}
+
+.t{position:relative;display:grid;grid-template-columns:54px 30px minmax(0,1fr);align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--rule);will-change:transform}
+.t.untimed{grid-template-columns:30px minmax(0,1fr) auto}
+.t:last-child{border-bottom:0}
+.time{font-size:20px;font-weight:700;letter-spacing:-.02em;text-align:right;position:relative;z-index:0}
+.time small{display:block;font-size:12px;font-weight:500;color:var(--ink2);letter-spacing:0}
+.now .time::before{content:"";position:absolute;z-index:-1;left:-6px;right:-4px;top:2px;height:24px;background:var(--mark);border-radius:4px 10px 6px 3px;transform-origin:left;animation:swipe .7s .5s cubic-bezier(.3,.8,.2,1) both;rotate:-2deg}
+.now .time{color:var(--markInk)}
+.now .time small{color:var(--ink2)}
+@keyframes swipe{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--c);position:relative;display:grid;place-items:center}
+.tick::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--c);transform:scale(0);transition:transform .32s cubic-bezier(.3,1.6,.5,1)}
+.tick svg{position:relative;z-index:1;width:16px;height:16px;stroke:var(--sheet);stroke-width:3;fill:none;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .25s .15s ease-out}
+.t.done .tick::after{transform:scale(1)}
+.t.done .tick svg{stroke-dashoffset:0}
+.what{position:relative}
+.what b{display:block;font-weight:600;font-size:17px;line-height:1.3}
+.what span{font-size:13px;color:var(--ink2)}
+.strike{position:absolute;left:-4px;top:4px;width:calc(100% + 8px);height:18px;overflow:visible;pointer-events:none}
+.strike path{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}
+.tag{font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.empty{padding:14px 4px;color:var(--ink2);font-size:15px}
+
+.goals{display:grid;gap:14px}
+.goal{position:relative;background:var(--sheet);border-radius:22px;padding:18px 20px;box-shadow:var(--shadow),var(--edge);overflow:hidden}
+.goal::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.goal *{position:relative}
+.goal b{display:block;font-size:19px;letter-spacing:-.01em}
+.goal span{font-size:14px;color:var(--ink2)}
+.goal em{position:absolute;right:18px;top:16px;font-style:normal;font-weight:800;font-size:26px;letter-spacing:-.03em;color:var(--c)}
+.lists{display:flex;flex-wrap:wrap;gap:8px}
+.lists button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:14px;background:var(--sheet);box-shadow:var(--edge);font-size:15px;font-weight:500}
+.lists i{width:10px;height:14px;border-radius:2px 2px 6px 6px;background:var(--c)}
+.lists small{color:var(--ink2)}
+.note{font-size:13px;color:var(--ink2);margin-top:8px}
+
+/* dock */
+.dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:8px;border-radius:30px;background:color-mix(in srgb,var(--sheet) 82%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--lift);width:min(560px,calc(100% - 24px))}
+.pile{position:relative;display:flex;align-items:center;gap:8px;height:48px;padding:0 14px 0 10px;border-radius:24px;background:var(--sheet2);font-weight:600;font-size:15px}
+.pile .cards{position:relative;width:22px;height:26px}
+.pile .cards i{position:absolute;inset:0;border-radius:5px;background:var(--sheet);box-shadow:var(--edge);border:1.5px solid var(--rule)}
+.pile .cards i:nth-child(1){rotate:-10deg}.pile .cards i:nth-child(2){rotate:6deg}
+.count{display:inline-block;overflow:hidden;height:22px;line-height:22px}
+.count span{display:block}
+.dock input{flex:1;height:48px;border:0;border-radius:24px;padding:0 16px;background:transparent;color:var(--ink);font:inherit;font-size:16px}
+.dock input::placeholder{color:var(--ink2)}
+.mic{width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--desk);display:grid;place-items:center;flex:none;transition:transform .2s}
+.mic:active{transform:scale(.94)}
+.mic svg{width:24px;height:24px}
+
+/* capture layer */
+.veil{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,var(--desk) 40%,rgba(0,0,0,.35));opacity:0;pointer-events:none;transition:opacity .35s}
+.veil.on{opacity:1;pointer-events:auto}
+.cap{position:fixed;z-index:41;left:50%;bottom:0;width:min(620px,100%);transform:translate(-50%,105%);background:var(--sheet);border-radius:30px 30px 0 0;box-shadow:var(--lift);padding:16px 22px 28px;transition:transform .55s cubic-bezier(.2,.9,.2,1)}
+.cap.on{transform:translate(-50%,0)}
+.cap .grab{width:44px;height:5px;border-radius:5px;background:var(--rule);margin:0 auto 14px}
+.wave{display:flex;align-items:center;justify-content:center;gap:4px;height:64px}
+.wave i{width:5px;border-radius:5px;background:var(--ink);height:8px;transition:height .12s}
+.heard{min-height:56px;font-size:21px;font-weight:600;letter-spacing:-.01em;line-height:1.35;margin:10px 0 6px}
+.heard mark{background:var(--mark);color:var(--markInk);border-radius:3px;padding:0 2px}
+.found{display:grid;gap:10px;margin-top:8px}
+.card{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--sheet2);opacity:0;transform:translateY(16px) rotate(-1.5deg)}
+.card.in{animation:deal .5s cubic-bezier(.2,1.2,.3,1) forwards}
+@keyframes deal{to{opacity:1;transform:none}}
+.capbar{display:flex;gap:10px;margin-top:16px}
+.capbar button{flex:1;min-height:48px;border-radius:14px;font-weight:600}
+.primary{background:var(--ink);color:var(--desk)}
+.quiet{background:var(--sheet2)}
+
+.toast{position:fixed;left:50%;bottom:96px;z-index:35;transform:translate(-50%,20px);opacity:0;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:16px;background:var(--ink);color:var(--desk);font-size:15px;transition:.3s;pointer-events:none;white-space:nowrap;max-width:calc(100% - 32px)}
+.toast span{overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{color:var(--mark);font-weight:700;min-height:36px;padding:0 8px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:520px){.day{font-size:68px}.meter p{display:none}.t{grid-template-columns:46px 28px minmax(0,1fr)}.time{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top" id="top">
+    <div class="row">
+      <div class="date"><div class="day">23</div><div class="when"><b>Tuesday</b><span>December</span></div></div>
+      <div class="spacer"></div>
+      <div class="meter">
+        <svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" fill="none" stroke="var(--rule)" stroke-width="5"/><circle class="arc" id="arc" cx="23" cy="23" r="19" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 23 23)" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg>
+        <p><strong id="meterText">0 of 0</strong>done today</p>
+      </div>
+      <button class="theme" id="theme" aria-label="Switch light or dark paper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg></button>
+    </div>
+    <nav class="week" aria-label="Week" id="week"></nav>
+  </header>
+
+  <main class="board">
+    <div class="stack" id="stack">
+      <div class="ghost g2"></div>
+      <div class="ghost g1"><span>Wednesday, 4 tasks</span></div>
+      <article class="sheet" id="sheet">
+        <button class="flag" id="flag">2 left from yesterday</button>
+        <section class="sec"><h2>Schedule</h2><div id="timed"></div></section>
+        <section class="sec"><h2>Anytime today</h2><div id="untimed"></div></section>
+      </article>
+    </div>
+    <aside>
+      <h2>Goals</h2>
+      <div class="goals" id="goals" style="margin-top:10px"></div>
+      <h2 style="margin-top:24px">Lists</h2>
+      <div class="lists" id="lists" style="margin-top:10px"></div>
+      <p class="note">Sample tasks. Tick one, press the mic, or scroll.</p>
+    </aside>
+  </main>
+</div>
+
+<div class="dock">
+  <button class="pile" id="pile" aria-label="Done today"><span class="cards"><i></i><i></i><i></i></span>Done <span class="count" id="count"><span>0</span></span></button>
+  <label class="vh" for="quick">Add a task or a thought</label>
+  <input id="quick" placeholder="Add a task or a thought">
+  <button class="mic" id="mic" aria-label="Talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+</div>
+
+<div class="veil" id="veil"></div>
+<section class="cap" id="cap" aria-label="Voice capture">
+  <div class="grab"></div>
+  <div class="wave" id="wave"></div>
+  <div class="heard" id="heard">Listening…</div>
+  <div class="found" id="found"></div>
+  <div class="capbar"><button class="quiet" id="capCancel">Cancel</button><button class="primary" id="capAdd" disabled>Add both</button></div>
+</section>
+
+<div class="toast" id="toast" role="status"><span id="toastText"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const colors = { Work: 'var(--sky)', Home: 'var(--apricot)', Health: 'var(--sage)', Inbox: 'var(--lilac)' };
+let timed = [
+  { id: 1, time: '07:00', title: 'Gym, legs day', list: 'Health', len: '1 hour' },
+  { id: 2, time: '10:00', title: 'Team standup', list: 'Work', len: '15 min' },
+  { id: 3, time: '11:00', title: 'Deep work on the report', list: 'Work', len: '2 hours', now: true },
+  { id: 4, time: '14:30', title: 'Dentist', list: 'Health', len: '45 min' },
+  { id: 5, time: '18:30', title: 'Call mom', list: 'Home', len: '20 min' },
+];
+let untimed = [
+  { id: 6, title: 'Buy groceries', list: 'Home' },
+  { id: 7, title: 'Read 20 pages', list: 'Inbox' },
+  { id: 8, title: 'Renew bike insurance', list: 'Home' },
+];
+const overdue = [
+  { id: 9, title: 'Reply to landlord', list: 'Home' },
+  { id: 10, title: 'Send invoice', list: 'Work' },
+];
+let done = 2, total = timed.length + untimed.length + done;
+let last = null;
+
+const tick = '<span class="tick"><svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></svg></span>';
+const rowTimed = (t) => `<div class="t${t.now ? ' now' : ''}" data-id="${t.id}" style="--c:${colors[t.list]}">
+  <div class="time">${t.time}<small>${t.len}</small></div>
+  <button aria-label="Mark ${t.title} done">${tick}</button>
+  <div class="what"><b>${t.title}</b><span>${t.list}</span></div></div>`;
+const rowUntimed = (t) => `<div class="t untimed" data-id="${t.id}" style="--c:${colors[t.list]}">
+  <button aria-label="Mark ${t.title} done">${tick}</button>
+  <div class="what"><b>${t.title}</b></div><span class="tag">${t.list}</span></div>`;
+
+function render() {
+  $('#timed').innerHTML = timed.length ? timed.map(rowTimed).join('') : '<p class="empty">Nothing scheduled. Say "gym at 7" to add one.</p>';
+  $('#untimed').innerHTML = untimed.length ? untimed.map(rowUntimed).join('') : '<p class="empty">All clear for today.</p>';
+  meter();
+}
+function meter() {
+  $('#meterText').textContent = `${done} of ${total}`;
+  $('#arc').style.strokeDashoffset = 119.4 * (1 - done / total);
+}
+function bumpCount() {
+  const c = $('#count');
+  const next = document.createElement('span');
+  next.textContent = done;
+  c.appendChild(next);
+  if (reduce.matches) { c.firstElementChild.remove(); return; }
+  c.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-22px)' }], { duration: 380, easing: 'cubic-bezier(.3,1.4,.5,1)' })
+    .finished.then(() => { c.firstElementChild.remove(); });
+  $('#pile').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12) rotate(-3deg)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+}
+
+// the signature move: ink fills, pen strikes through, the row peels off and flies into the done pile
+async function complete(row) {
+  if (row.classList.contains('done')) return;
+  const id = +row.dataset.id;
+  row.classList.add('done');
+  const what = row.querySelector('.what');
+  const w = what.querySelector('b').getBoundingClientRect().width + 8;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'strike');
+  svg.setAttribute('viewBox', `0 0 ${w} 18`);
+  svg.style.width = w + 'px';
+  svg.innerHTML = `<path d="M2 11 C ${w * .25} 6, ${w * .5} 14, ${w * .75} 8 S ${w - 6} 10, ${w - 2} 7"/>`;
+  what.appendChild(svg);
+  const path = svg.querySelector('path');
+  const len = path.getTotalLength();
+  path.style.setProperty('--len', len);
+  if (!reduce.matches) {
+    await path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 380, delay: 220, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).finished;
+    await new Promise((r) => setTimeout(r, 160));
+    const a = row.getBoundingClientRect(), b = $('#pile').getBoundingClientRect();
+    const ghost = row.cloneNode(true);
+    Object.assign(ghost.style, { position: 'fixed', left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', margin: 0, zIndex: 50,
+      background: 'var(--sheet)', borderRadius: '16px', boxShadow: 'var(--lift)', borderBottom: 0, pointerEvents: 'none' });
+    document.body.appendChild(ghost);
+    row.style.visibility = 'hidden';
+    const dx = b.left + 12 - a.left, dy = b.top - a.top;
+    const fly = ghost.animate([
+      { transform: 'translate(0,0) rotate(0) scale(1)', opacity: 1 },
+      { transform: 'translate(0,-14px) rotate(-3deg) scale(1.03)', opacity: 1, offset: .22 },
+      { transform: `translate(${dx}px,${dy}px) rotate(8deg) scale(.12)`, opacity: .4 },
+    ], { duration: 720, easing: 'cubic-bezier(.5,0,.2,1)' });
+    const h = row.offsetHeight;
+    row.animate([{ height: h + 'px', paddingTop: '10px', paddingBottom: '10px' }, { height: '0px', paddingTop: '0px', paddingBottom: '0px' }],
+      { duration: 420, delay: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    await fly.finished;
+    ghost.remove();
+  }
+  const list = timed.some((t) => t.id === id) ? 'timed' : 'untimed';
+  const arr = list === 'timed' ? timed : untimed;
+  const idx = arr.findIndex((t) => t.id === id);
+  last = { list, idx, item: arr[idx] };
+  arr.splice(idx, 1);
+  done++;
+  render();
+  bumpCount();
+  toast(`Done: ${last.item.title}`);
+}
+
+let toastTimer;
+function toast(text) {
+  $('#toastText').textContent = text;
+  $('#toast').classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 3200);
+}
+$('#undo').addEventListener('click', () => {
+  if (!last) return;
+  (last.list === 'timed' ? timed : untimed).splice(last.idx, 0, last.item);
+  done--; last = null;
+  render(); bumpCount();
+  $('#toast').classList.remove('on');
+});
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.t > button');
+  if (btn) complete(btn.closest('.t'));
+});
+
+// overdue flag: pull yesterday's leftovers onto today
+$('#flag').addEventListener('click', () => {
+  const flag = $('#flag');
+  overdue.forEach((t) => untimed.unshift(t));
+  total += overdue.length;
+  overdue.length = 0;
+  const anim = reduce.matches ? null : flag.animate([{ transform: 'rotate(1.5deg)' }, { transform: 'translateY(30px) rotate(-6deg)', opacity: 0 }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+  const go = () => {
+    flag.remove(); render();
+    if (!reduce.matches) document.querySelectorAll('#untimed .t').forEach((r, i) => { if (i < 2) r.animate([{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, delay: i * 90, easing: 'cubic-bezier(.2,1.1,.3,1)', fill: 'backwards' }); });
+  };
+  anim ? anim.finished.then(go) : go();
+});
+
+// scroll: header folds, the sheets underneath drift for depth
+const root = document.documentElement;
+let ticking = false;
+addEventListener('scroll', () => {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => { root.style.setProperty('--p', Math.min(1, scrollY / 140).toFixed(3)); $('#top').classList.toggle('folded', scrollY > 40); ticking = false; });
+}, { passive: true });
+
+// theme: a page-wide reveal from the button, falls back to a plain swap
+$('#theme').addEventListener('click', (e) => {
+  const cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  const swap = () => { root.dataset.theme = next; try { localStorage.setItem('tb.theme', next); } catch {} };
+  if (!document.startViewTransition || reduce.matches) return swap();
+  const r = Math.hypot(innerWidth, innerHeight);
+  document.startViewTransition(swap).ready.then(() => {
+    root.animate({ clipPath: [`circle(0 at ${e.clientX}px ${e.clientY}px)`, `circle(${r}px at ${e.clientX}px ${e.clientY}px)`] },
+      { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
+  });
+});
+try { const t = localStorage.getItem('tb.theme'); if (t) root.dataset.theme = t; } catch {}
+
+// voice capture, simulated: the sheet slides up, a transcript writes itself, cards are dealt onto today
+const wave = $('#wave');
+wave.innerHTML = Array.from({ length: 28 }, () => '<i></i>').join('');
+let waveTimer;
+const said = 'Call the bank tomorrow at 10, and buy a birthday gift for my sister tonight';
+const parsed = [
+  { title: 'Call the bank', list: 'Inbox', meta: 'Tomorrow, 10:00' },
+  { title: 'Buy a birthday gift for my sister', list: 'Home', meta: 'Today, evening' },
+];
+function openCap() {
+  $('#veil').classList.add('on'); $('#cap').classList.add('on');
+  $('#found').innerHTML = ''; $('#capAdd').disabled = true;
+  $('#heard').textContent = 'Listening…';
+  const bars = [...wave.children];
+  waveTimer = setInterval(() => bars.forEach((b) => { b.style.height = (8 + Math.random() * 52) + 'px'; }), 120);
+  let i = 0;
+  const words = said.split(' ');
+  setTimeout(function type() {
+    $('#heard').textContent = words.slice(0, ++i).join(' ');
+    if (i < words.length) return setTimeout(type, 110);
+    clearInterval(waveTimer);
+    bars.forEach((b) => { b.style.height = '8px'; });
+    $('#heard').innerHTML = 'Call the bank <mark>tomorrow at 10</mark>, and buy a birthday gift for my sister <mark>tonight</mark>';
+    $('#found').innerHTML = parsed.map((p) => `<div class="card" style="--c:${colors[p.list]}">${tick}<div class="what"><b>${p.title}</b><span>${p.meta}</span></div><span class="tag">${p.list}</span></div>`).join('');
+    [...$('#found').children].forEach((c, k) => setTimeout(() => c.classList.add('in'), 120 + k * 160));
+    $('#capAdd').disabled = false;
+  }, 600);
+}
+function closeCap() { clearInterval(waveTimer); $('#veil').classList.remove('on'); $('#cap').classList.remove('on'); }
+$('#mic').addEventListener('click', openCap);
+$('#capCancel').addEventListener('click', closeCap);
+$('#veil').addEventListener('click', closeCap);
+$('#capAdd').addEventListener('click', () => {
+  untimed.unshift({ id: Date.now(), title: parsed[1].title, list: parsed[1].list });
+  total += 1;
+  closeCap(); render();
+  const first = document.querySelector('#untimed .t');
+  if (first && !reduce.matches) first.animate([{ transform: 'translateY(120px) rotate(-4deg) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, delay: 250, easing: 'cubic-bezier(.2,1.2,.3,1)', fill: 'backwards' });
+  toast('Added 1 task to today and 1 to tomorrow');
+});
+$('#quick').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.value.trim()) return;
+  untimed.push({ id: Date.now(), title: e.target.value.trim(), list: 'Inbox' });
+  total += 1; e.target.value = ''; render();
+  const rows = document.querySelectorAll('#untimed .t');
+  const row = rows[rows.length - 1];
+  if (row && !reduce.matches) row.animate([{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,1.2,.3,1)' });
+});
+
+// side column + week strip
+const days = ['Sun 21', 'Mon 22', 'Tue 23', 'Wed 24', 'Thu 25', 'Fri 26', 'Sat 27'];
+$('#week').innerHTML = days.map((d) => { const [n, k] = d.split(' '); return `<button${k === '23' ? ' aria-current="date"' : ''}>${n}<b>${k}</b></button>`; }).join('');
+$('#goals').innerHTML = [
+  { t: 'Run a half marathon', s: 'Long run on Sundays, 6 tasks linked', p: 40, c: 'var(--sage)' },
+  { t: 'Ship TrackBuddy v2', s: 'Stage 1 of 5 in progress', p: 25, c: 'var(--sky)' },
+  { t: 'Read 24 books this year', s: '19 finished', p: 79, c: 'var(--lilac)' },
+].map((g) => `<div class="goal" style="--w:${g.p}%;--c:${g.c}"><em>${g.p}%</em><b>${g.t}</b><span>${g.s}</span></div>`).join('');
+$('#lists').innerHTML = [['Inbox', 4], ['Work', 6], ['Home', 5], ['Health', 2]]
+  .map(([n, k]) => `<button style="--c:${colors[n]}"><i></i>${n}<small>${k}</small></button>`).join('');
+
+render();
+document.querySelectorAll('#count span')[0].textContent = done;
+}
+</script>
+</body>
+</html>
