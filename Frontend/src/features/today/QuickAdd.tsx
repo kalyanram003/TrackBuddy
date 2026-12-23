@@ -15,7 +15,8 @@ export function QuickAdd() {
       onChange={(e) => setText(e.target.value)}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' || !text.trim()) return
-        create({ title: text.trim(), dueDate: data?.date ?? localDate() })
+        const typed = text
+        create({ title: typed.trim(), dueDate: data?.date ?? localDate() }, { onError: () => setText((t) => t || typed) })
         setText('')
       }}
     />

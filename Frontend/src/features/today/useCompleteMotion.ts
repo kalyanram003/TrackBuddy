@@ -9,7 +9,15 @@ const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 export function useCompleteMotion() {
   const { pileRef } = useDock()
 
-  return async function play(row: HTMLElement, title: HTMLElement): Promise<void> {
+  /** puts a row back the way it was, used when the server says no */
+  function reset(row: HTMLElement) {
+    row.classList.remove('done')
+    row.style.visibility = ''
+    row.getAnimations?.().forEach((a) => a.cancel())
+    row.querySelectorAll('.strike').forEach((el) => el.remove())
+  }
+
+  async function play(row: HTMLElement, title: HTMLElement): Promise<void> {
     row.classList.add('done')
     if (reduced() || !row.animate) return
     const w = title.getBoundingClientRect().width + 8
@@ -50,4 +58,6 @@ export function useCompleteMotion() {
     await fly.finished
     ghost.remove()
   }
+
+  return { play, reset }
 }

@@ -24,7 +24,10 @@ export function useToday() {
       if (prev) qc.setQueryData<TodayDto>(KEY, change(prev, v))
       return { prev }
     },
-    onError: (_e: unknown, _v: V, ctx?: Ctx) => { if (ctx?.prev) qc.setQueryData(KEY, ctx.prev) },
+    onError: (_e: unknown, _v: V, ctx?: Ctx) => {
+      if (ctx?.prev) qc.setQueryData(KEY, ctx.prev)
+      window.dispatchEvent(new CustomEvent('tb:error', { detail: "Couldn't save that. Check your connection and try again." }))
+    },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: KEY })
       qc.invalidateQueries({ queryKey: ['lists'] })
@@ -87,8 +90,9 @@ export function useToday() {
   return {
     ...query,
     complete: (id: number) => complete.mutate(id),
+    completeAsync: (id: number) => complete.mutateAsync(id),
     uncomplete: (id: number) => uncomplete.mutate(id),
-    create: (req: TaskRequest) => create.mutate(req),
+    create: (req: TaskRequest, opts?: { onError?: () => void }) => create.mutate(req, { onError: opts?.onError }),
     update: (id: number, patch: TaskPatch) => update.mutate({ id, patch }),
     remove: (id: number) => remove.mutate(id),
   }

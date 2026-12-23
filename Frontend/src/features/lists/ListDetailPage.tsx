@@ -35,9 +35,9 @@ export function ListDetailPage() {
   const done = all.filter((t) => t.completedAt)
 
   function complete(t: TaskDto) {
-    tasks.complete(t.id)
     dock.pulsePile()
     dock.toast(`Done: ${t.title}`, () => tasks.uncomplete(t.id))
+    return tasks.completeAsync(t.id)
   }
 
   const rows = (xs: TaskDto[], dated: boolean) => (

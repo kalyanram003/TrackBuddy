@@ -31,12 +31,16 @@ export function useLists() {
 export function useListTasks(listId: number) {
   const refresh = useRefresh()
   const query = useQuery({ queryKey: ['tasks', listId], queryFn: () => api<TaskDto[]>(`/api/tasks?listId=${listId}&status=all`) })
-  const run = useMutation({ mutationFn: (call: () => Promise<unknown>) => call(), onSettled: refresh })
+  const run = useMutation({
+    mutationFn: (call: () => Promise<unknown>) => call(),
+    onSettled: refresh,
+    onError: () => window.dispatchEvent(new CustomEvent('tb:error', { detail: "Couldn't save that. Check your connection and try again." })),
+  })
   const json = (body: unknown) => JSON.stringify(body)
   return {
     ...query,
     create: (req: TaskRequest) => run.mutate(() => api('/api/tasks', { method: 'POST', body: json({ ...req, listId }) })),
-    complete: (id: number) => run.mutate(() => api(`/api/tasks/${id}/complete`, { method: 'POST' })),
+    completeAsync: (id: number) => run.mutateAsync(() => api(`/api/tasks/${id}/complete`, { method: 'POST' })),
     uncomplete: (id: number) => run.mutate(() => api(`/api/tasks/${id}/uncomplete`, { method: 'POST' })),
     update: (id: number, patch: TaskPatch) => run.mutate(() => api(`/api/tasks/${id}`, { method: 'PATCH', body: json(patch) })),
     remove: (id: number) => run.mutate(() => api(`/api/tasks/${id}`, { method: 'DELETE' })),

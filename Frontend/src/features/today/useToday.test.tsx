@@ -59,4 +59,20 @@ describe('useToday', () => {
     await waitFor(() => expect(result.current.data?.untimed.map((t) => t.title)).toContain('call the bank'))
     expect(result.current.data?.totalToday).toBe(2)
   })
+
+  it('failedCreateReportsErrorAndCallsBack', async () => {
+    mockApi.mockImplementation((path: string) =>
+      path === '/api/today' ? Promise.resolve(today()) : Promise.reject(new Error('offline')))
+    const heard = vi.fn()
+    window.addEventListener('tb:error', heard)
+    const onError = vi.fn()
+    const { result } = setup()
+    await waitFor(() => expect(result.current.data).toBeDefined())
+
+    act(() => { result.current.create({ title: 'lost?' }, { onError }) })
+
+    await waitFor(() => expect(onError).toHaveBeenCalled())
+    expect(heard).toHaveBeenCalled()
+    window.removeEventListener('tb:error', heard)
+  })
 })

@@ -25,10 +25,6 @@ export function LoginPage() {
     try {
       const res = await api<AuthResponse>(`/api/auth/${mode}`, { method: 'POST', body: JSON.stringify(body) })
       auth.set(res.token)
-      // keep the server in step with the device so "today" is right
-      if (res.user.timezone !== zone) {
-        await api('/api/me', { method: 'PATCH', body: JSON.stringify({ timezone: zone }) }).catch(() => undefined)
-      }
       nav('/', { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : 'Could not reach the server. Check your connection and try again.')

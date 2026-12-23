@@ -63,4 +63,16 @@ describe('api', () => {
 
     await expect(api('/api/tasks/1', { method: 'DELETE' })).resolves.toBeUndefined()
   })
+
+  it('loginWrongPasswordKeepsServerMessage', async () => {
+    auth.set('old')
+    mockFetch(401, { detail: 'Wrong email or password' })
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, pathname: '/login', assign })
+
+    const err = (await api('/api/auth/login', { method: 'POST', body: '{}' }).catch((e) => e)) as ApiError
+
+    expect(err.detail).toBe('Wrong email or password')
+    expect(assign).not.toHaveBeenCalled()
+  })
 })

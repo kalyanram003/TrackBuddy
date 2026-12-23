@@ -21,7 +21,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const res = await fetch(`${API_URL}${path}`, { ...init, headers })
 
-  if (res.status === 401) {
+  if (res.status === 401 && !path.startsWith('/api/auth/')) {
     auth.clear()
     if (window.location.pathname !== '/login') window.location.assign('/login')
     throw new ApiError(401, 'Please log in again')

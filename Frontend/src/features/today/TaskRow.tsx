@@ -11,25 +11,35 @@ interface Props {
   list?: ListDto
   now?: boolean
   showTime?: boolean
-  onComplete: (t: TaskDto) => void
+  /** sends the completion, rejects if the server says no */
+  onComplete: (t: TaskDto) => Promise<unknown>
+  /** the row finished leaving (ok) or came back (failed) */
+  onSettled?: (t: TaskDto, ok: boolean) => void
   onOpen: (t: TaskDto) => void
   onTomorrow?: (t: TaskDto) => void
   hideTag?: boolean
 }
 
-export function TaskRow({ task, list, now, showTime, onComplete, onOpen, onTomorrow, hideTag }: Props) {
+export function TaskRow({ task, list, now, showTime, onComplete, onSettled, onOpen, onTomorrow, hideTag }: Props) {
   const row = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLElement>(null)
-  const play = useCompleteMotion()
+  const { play, reset } = useCompleteMotion()
   const x = useMotionValue(0)
   const hint = useTransform(x, [-120, -40, 0], [1, 0.4, 0])
   const busy = useRef(false)
 
   async function tick() {
-    if (busy.current || !row.current || !title.current) return
+    const el = row.current
+    if (busy.current || !el || !title.current) return
     busy.current = true
-    await play(row.current, title.current)
-    onComplete(task)
+    // send now so closing the app mid animation still saves it
+    let sent: Promise<unknown>
+    try { sent = Promise.resolve(onComplete(task)) } catch (e) { sent = Promise.reject(e) }
+    const [res] = await Promise.allSettled([sent, play(el, title.current)])
+    const ok = res.status === 'fulfilled'
+    if (!ok) reset(el)
+    busy.current = false
+    onSettled?.(task, ok)
   }
 
   const timed = showTime && task.startAt

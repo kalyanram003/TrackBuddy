@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useLocation, useNavigate, useOutlet } from 'react-router-dom'
 import { useToday } from '../features/today/useToday'
@@ -35,6 +35,12 @@ export function AppShell({ quickAdd }: { quickAdd?: ReactNode }) {
     setToast({ id: Date.now(), text, undo })
     timer.current = window.setTimeout(() => setToast(null), 3600)
   }, [])
+
+  useEffect(() => {
+    const onError = (e: Event) => showToast((e as CustomEvent<string>).detail)
+    window.addEventListener('tb:error', onError)
+    return () => window.removeEventListener('tb:error', onError)
+  }, [showToast])
 
   const dock = useMemo<Dock>(() => ({ pileRef, setPile, pulsePile, toast: showToast }), [setPile, pulsePile, showToast])
 
