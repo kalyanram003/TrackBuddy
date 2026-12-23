@@ -137,10 +137,12 @@ Failure handling: if the upload or AI call fails, the capture (audio and/or text
 
 ```
 TrackBuddy/
-  backend/    Spring Boot (rebuilt; v1 code lives on the archive branch)
-  frontend/   React + Vite + TypeScript PWA (new; CRA app removed)
+  Backend/    Spring Boot (rebuilt in place; v1 code lives on the archive branch)
+  Frontend/   React + Vite + TypeScript PWA (replaces the CRA app in place)
   docs/
 ```
+
+The existing folder names are kept so the history reads as v2 built on top of v1 (and to avoid a case-only rename on this drive).
 
 The repo gets a root `.gitattributes` with `* text=auto eol=lf`. v1 files currently show up as changed only because of CRLF/LF line endings.
 
