@@ -19,7 +19,7 @@
 - API base path `/api`. Errors are RFC 7807 `ProblemDetail` JSON.
 - Commits are authored by the repo's git user, with short lower-case messages in the author's own style. Use the messages given in each task, and add no co-author or AI lines.
 - Folder names stay `Backend/` and `Frontend/`.
-- UI follows the approved mockup from Task 6. Dark theme first, layered cards, spring motion, at most one primary action per screen.
+- UI follows the approved paper prototype `docs/design/paper-prototype.html` and spec §5.6: light and dark themes, a paper-sheet stack, marker-yellow accent, Schibsted Grotesk, and the ink-strike-and-peel completion. Port its CSS tokens and motion; keep reduced motion working.
 
 ## Review Focus
 
@@ -196,25 +196,33 @@ git add -A Frontend
 git commit -m "replaced cra frontend with vite react ts setup"
 ```
 
-### Task 6: Visual direction approval (author gate)
+### Task 6: Design tokens from the approved prototype
+
+The author approved the paper prototype on 2026-12-23. The first blue mockup was rejected.
 
 **Files:**
-- Create: `Frontend/src/styles/tokens.css` (CSS variables for colours, radii, shadows, blur and spacing, plus the dark and light themes)
-- Create: a mockup of the Today screen (mobile and laptop), shared with the author as an artifact or a screenshot
+- Create: `Frontend/src/styles/tokens.css`: the prototype's `:root` variables (desk, sheet, sheet2, sheet3, ink, ink2, rule, mark, list colours, shadows), the `[data-theme]` overrides, and base element styles.
+- Modify: `Frontend/src/index.css`: `@import "tailwindcss"`, the tokens, and an `@theme` block that maps colours and the font to Tailwind names.
+- Create: `Frontend/src/app/theme.ts`: `getTheme(): 'light'|'dark'`, `setTheme(t, origin?: {x:number,y:number})` (uses a view transition with the circular reveal when supported and motion is allowed; stores the choice in `tb.theme`), `initTheme()`.
+- Test: `Frontend/src/app/theme.test.ts`
 
-- [ ] **Step 1:** Build a static mockup of Today that follows spec §5.6: layered glass cards, progress ring, overdue/timed/untimed sections, mic button placeholder, bottom tabs on mobile, sidebar on laptop.
-- [ ] **Step 2:** Show it to the author and **wait for approval or changes**. Don't start Task 8 until the author approves.
-- [ ] **Step 3:** Put the approved tokens in `tokens.css` and wire them into Tailwind v4 through `@theme`.
-- [ ] **Step 4: Commit**
+- [ ] **Step 1:** Write `theme.test.ts` with these tests:
+  - `initThemeAppliesStoredChoice` (`tb.theme=dark` gives `data-theme="dark"`)
+  - `setThemePersistsAndApplies`
+  - `worksWithoutViewTransitions`
+- [ ] **Step 2:** Run `npx vitest run src/app/theme.test.ts`. Expected: FAIL.
+- [ ] **Step 3:** Implement `tokens.css`, `index.css` and `theme.ts`.
+- [ ] **Step 4:** Run `npx vitest run && npm run build`. Expected: PASS.
+- [ ] **Step 5: Commit**
 ```bash
-git add Frontend/src/styles
-git commit -m "added design tokens for the new look"
+git add Frontend docs
+git commit -m "added paper design tokens and light dark theme switch"
 ```
 
 ### Task 7: App shell, login and routing
 
 **Files:**
-- Create: `Frontend/src/main.tsx` (QueryClient, Router), `src/app/AppShell.tsx` (bottom tab bar under 768px, sidebar at 768px and above, animated route transitions with `motion`), `src/app/routes.tsx`, `src/features/auth/LoginPage.tsx` (login and first-time register on one screen), `src/features/auth/RequireAuth.tsx`
+- Create: `Frontend/src/main.tsx` (QueryClient, Router), `src/app/AppShell.tsx` (the floating dock from the prototype: Done pile, quick add and mic; a menu button in the header opens a slide-up nav sheet on phones, and at 900px and above the nav sits in the side column; route transitions with `motion`), `src/app/DockContext.tsx` (exposes the Done pile element and `bumpDone()` so pages can fly rows into it), `src/app/routes.tsx`, `src/features/auth/LoginPage.tsx` (login and first-time register on one screen), `src/features/auth/RequireAuth.tsx`
 - Test: `Frontend/src/features/auth/RequireAuth.test.tsx`
 
 **Interfaces:**
@@ -236,7 +244,7 @@ git commit -m "added app shell login and routing"
 ### Task 8: Today screen
 
 **Files:**
-- Create: `Frontend/src/features/today/TodayPage.tsx`, `ProgressRing.tsx`, `TaskRow.tsx` (tap the circle to complete; swipe right to complete and swipe left to move to tomorrow, using `motion` drag), `QuickAdd.tsx` (text bar; Enter creates a task due today in Inbox), `TaskSheet.tsx` (slide-up sheet to edit title, notes, list, date, start time, duration, priority), `useToday.ts`
+- Create: `Frontend/src/features/today/TodayPage.tsx`, `ProgressRing.tsx`, `TaskRow.tsx` (tap the circle to complete with the signature move: ink fill, then the pen strike drawn with an SVG path, then the row peels and flies to the Done pile, then the list closes the gap, ported from the prototype with WAAPI; swipe left moves the task to tomorrow with `motion` drag; an Undo toast appears), `useCompleteMotion.ts`, `Toast.tsx`, `QuickAdd.tsx` (text bar; Enter creates a task due today in Inbox), `TaskSheet.tsx` (slide-up sheet to edit title, notes, list, date, start time, duration, priority), `useToday.ts`
 - Test: `Frontend/src/features/today/useToday.test.tsx`
 
 **Interfaces:**
@@ -248,7 +256,8 @@ git commit -m "added app shell login and routing"
   - `createAppearsImmediately`
 - [ ] **Step 2:** Run `npx vitest run src/features/today`. Expected: FAIL.
 - [ ] **Step 3:** Implement the screen to the approved mockup:
-  - Overdue section collapsed, with "move all to today".
+  - Overdue shown as the orange tab clipped to the sheet ("N left from yesterday"). Tapping it moves them all to today with the slide-in.
+  - Header with the big date that shrinks on scroll, a week strip that folds away, and tomorrow's sheet peeking under today's with its task count.
   - Timed tasks shown as a timeline.
   - Untimed tasks as a list.
   - Progress ring = `doneToday/totalToday`.

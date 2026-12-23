@@ -123,13 +123,29 @@ Failure handling: if the upload or AI call fails, the capture (audio and/or text
 - Optional **morning summary** (push and/or email): today's tasks and goals.
 - All times are stored in UTC, with the user's timezone kept in their profile; "at 6" means 6 in the user's timezone.
 
-### 5.6 Visual direction (proposal, open to change)
+### 5.6 Visual direction (approved 2026-12-23)
 
-- Dark theme first, with a light theme as well. Deep, soft backgrounds with subtle gradients.
-- **Layering:** cards sit on visible depth planes (blurred glass sheets, soft shadows). Sheets such as the review sheet and task details slide up over the page, which recedes and dims slightly.
-- **Motion:** spring physics on everything that moves. Tasks fly into their list after a capture, completing a task plays a short satisfying burst, and the progress ring fills smoothly. The mic button pulses and shows a live waveform.
-- **Calm by default:** one accent colour per list, generous spacing, no more than one primary action per screen.
-- Mockups will be shown for approval before building the UI.
+The approved reference is `docs/design/paper-prototype.html`. The first mockup (dark blue glass) was rejected for looking generated.
+
+- **Concept: paper on a desk.** Each day is a sheet of paper. Today's sheet sits on top of a stack, and tomorrow's sheet peeks out underneath with its task count. Goals, lists and the dock sit on the desk around it.
+- **Light and dark are both first-class.**
+  - Light: white sheets (`#FFFFFF`) on a grey desk (`#E6E7E9`), ink `#1C1D1F`.
+  - Dark: charcoal sheets (`#1C1C1E`) on a near-black desk (`#0F0F10`), ink `#EDEDEF`.
+  - Both are neutral; there is no navy or blue tint.
+  - The theme follows the system setting, with a manual switch. Switching plays a circular reveal that grows from the button.
+- **Accent:** marker yellow (`#FFE45C`), used only as a highlighter swipe: for the task happening now, and for the words the voice capture understood as times.
+- **List colours:** soft sage, sky, apricot and lilac, with a lighter version of each for dark mode.
+- **Type:** Schibsted Grotesk only. Dates and times are large, heavy numerals. Labels are in sentence case.
+- **Signature completion move:**
+  1. The circle fills with ink.
+  2. A hand-drawn pen line strikes through the title.
+  3. The row lifts, peels off and flies into the "Done" pile in the dock, while the list closes the gap.
+  4. The pile's counter flips and the progress ring advances.
+  5. An "Undo" toast appears.
+- **Scroll:** the big date shrinks into a compact header, the week strip folds away, and the sheets underneath drift for depth.
+- **Capture layer:** the page dims and a capture sheet slides up with a live waveform. The transcript writes itself, recognised times get the marker swipe, and the items found drop in as cards.
+- **Overdue:** shown as an orange tab clipped to the top of today's sheet ("2 left from yesterday"). Tapping it drops the tab and slides those tasks onto today.
+- **Restraint:** no gradients as decoration, no glass panels, no uppercase labels. Everything respects reduced motion.
 
 ## 6. Technical design
 
