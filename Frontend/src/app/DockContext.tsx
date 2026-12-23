@@ -3,8 +3,8 @@ import { createContext, useContext } from 'react'
 export interface Dock {
   /** the Done pile, rows fly into it when completed */
   pileRef: React.RefObject<HTMLButtonElement | null>
-  /** count shown on the pile and what tapping it does */
-  setPile: (count: number, onOpen?: () => void) => void
+  /** what tapping the pile does on the current page, it shows today's done count everywhere */
+  setPile: (onOpen?: () => void) => void
   pulsePile: () => void
   toast: (text: string, undo?: () => void) => void
 }

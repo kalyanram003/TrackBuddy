@@ -50,8 +50,7 @@ export function TodayPage() {
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(id) }, [])
 
   const doneToday = useMemo(() => (data ? [...data.timed, ...data.untimed].filter((t) => t.completedAt) : []), [data])
-  useEffect(() => { dock.setPile(data?.doneToday ?? 0, () => setShowDone(true)) }, [data?.doneToday, dock])
-  useEffect(() => () => dock.setPile(0), [dock])
+  useEffect(() => { dock.setPile(() => setShowDone(true)); return () => dock.setPile() }, [dock])
 
   const date = data ? parseDay(data.date) : new Date()
   const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(date); d.setDate(date.getDate() - date.getDay() + i); return d })

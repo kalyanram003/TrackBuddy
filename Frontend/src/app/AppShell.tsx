@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useLocation, useOutlet } from 'react-router-dom'
+import { useLocation, useNavigate, useOutlet } from 'react-router-dom'
+import { useToday } from '../features/today/useToday'
 import { DockContext, type Dock } from './DockContext'
 import { MicIcon } from './Icons'
 import './shell.css'
@@ -12,13 +13,13 @@ export function AppShell({ quickAdd }: { quickAdd?: ReactNode }) {
   const location = useLocation()
   const pileRef = useRef<HTMLButtonElement>(null)
   const countRef = useRef<HTMLSpanElement>(null)
-  const [done, setDone] = useState(0)
+  const navigate = useNavigate()
+  const done = useToday().data?.doneToday ?? 0
   const openPile = useRef<(() => void) | undefined>(undefined)
   const [toast, setToast] = useState<ToastState | null>(null)
   const timer = useRef<number | undefined>(undefined)
 
-  const setPile = useCallback((count: number, onOpen?: () => void) => {
-    setDone(count)
+  const setPile = useCallback((onOpen?: () => void) => {
     openPile.current = onOpen
   }, [])
 
@@ -47,7 +48,7 @@ export function AppShell({ quickAdd }: { quickAdd?: ReactNode }) {
       </AnimatePresence>
 
       <div className="dock">
-        <button ref={pileRef} className="pile" aria-label={`Done today: ${done}`} onClick={() => openPile.current?.()}>
+        <button ref={pileRef} className="pile" aria-label={`Done today: ${done}`} onClick={() => (openPile.current ? openPile.current() : navigate('/'))}>
           <span className="cards" aria-hidden><i /><i /><i /></span>
           <span className="pile-label">Done</span> <span className="count" ref={countRef} key={done}>{done}</span>
         </button>

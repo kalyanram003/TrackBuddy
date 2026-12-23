@@ -4,11 +4,9 @@ import { RequireAuth } from '../features/auth/RequireAuth'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { TodayPage } from '../features/today/TodayPage'
 import { QuickAdd } from '../features/today/QuickAdd'
+import { ListDetailPage } from '../features/lists/ListDetailPage'
+import { ListsPage } from '../features/lists/ListsPage'
 import { AppShell } from './AppShell'
-
-function Placeholder({ title }: { title: string }) {
-  return <h1 className="page-title" style={{ paddingTop: 24 }}>{title}</h1>
-}
 
 export function AppRoutes() {
   return (
@@ -17,8 +15,8 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell quickAdd={<QuickAdd />} />}>
           <Route path="/" element={<TodayPage />} />
-          <Route path="/lists" element={<Placeholder title="Lists" />} />
-          <Route path="/lists/:id" element={<Placeholder title="List" />} />
+          <Route path="/lists" element={<ListsPage />} />
+          <Route path="/lists/:id" element={<ListDetailPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>

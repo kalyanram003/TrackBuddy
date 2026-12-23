@@ -14,9 +14,10 @@ interface Props {
   onComplete: (t: TaskDto) => void
   onOpen: (t: TaskDto) => void
   onTomorrow?: (t: TaskDto) => void
+  hideTag?: boolean
 }
 
-export function TaskRow({ task, list, now, showTime, onComplete, onOpen, onTomorrow }: Props) {
+export function TaskRow({ task, list, now, showTime, onComplete, onOpen, onTomorrow, hideTag }: Props) {
   const row = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLElement>(null)
   const play = useCompleteMotion()
@@ -53,7 +54,7 @@ export function TaskRow({ task, list, now, showTime, onComplete, onOpen, onTomor
           <b ref={title}>{task.title}</b>
           {timed && <span>{list?.name}</span>}
         </button>
-        {!timed && list && <span className="tag">{list.name}</span>}
+        {!timed && list && !hideTag && <span className="tag">{list.name}</span>}
       </motion.div>
     </div>
   )
