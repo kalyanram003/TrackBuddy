@@ -143,6 +143,22 @@ class TaskApiTest extends ApiTestSupport {
     }
 
     @Test
+    void searchByDateAndList() throws Exception {
+        String token = register("me@example.com");
+        createTask(token, Map.of("title", "tomorrow thing", "dueDate", "2026-12-24"));
+        createTask(token, Map.of("title", "today thing", "dueDate", "2026-12-23"));
+        long inbox = jdbc.queryForObject("select id from task_lists where is_inbox", Long.class);
+
+        mvc.perform(get("/api/tasks?date=2026-12-24&status=open").header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].title").value("tomorrow thing"));
+        mvc.perform(get("/api/tasks?listId=" + inbox).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
     void patchCanClearStartTime() throws Exception {
         String token = register("me@example.com");
         long id = createTaskId(token, Map.of("title", "call", "startAt", "2026-12-23T04:30:00Z"));

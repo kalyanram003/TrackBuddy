@@ -19,8 +19,8 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     @Query("""
             select t from Task t
             where t.userId = :userId
-              and (:listId is null or t.listId = :listId)
-              and (:dueDate is null or t.dueDate = :dueDate)
+              and (cast(:listId as Long) is null or t.listId = :listId)
+              and (cast(:dueDate as LocalDate) is null or t.dueDate = :dueDate)
               and (:status = 'all'
                    or (:status = 'open' and t.completedAt is null)
                    or (:status = 'done' and t.completedAt is not null))
