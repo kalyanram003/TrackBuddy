@@ -84,6 +84,8 @@ public class TaskService {
             String s = text(body, "dueDate");
             t.setDueDate(s == null ? null : parse(() -> LocalDate.parse(s)));
         }
+        // a task with a time always sits on a day
+        if (t.getStartAt() != null && t.getDueDate() == null) t.setDueDate(dateOf(userId, t.getStartAt()));
         return TaskDto.of(t);
     }
 

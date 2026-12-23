@@ -40,6 +40,10 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
+        // bcrypt only reads the first 72 bytes
+        if (req.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password can be at most 72 bytes");
+        }
         // personal app: only the first account can sign up unless ALLOW_SIGNUP=true
         if (users.count() > 0 && !allowSignup) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sign up is closed");

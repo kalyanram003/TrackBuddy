@@ -50,6 +50,14 @@ class AuthFlowTest extends ApiTestSupport {
     }
 
     @Test
+    void passwordOver72BytesIs400() throws Exception {
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toJson(Map.of("email", "me@example.com", "password", "a".repeat(73)))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void wrongPasswordIs401() throws Exception {
         register("me@example.com");
 

@@ -159,6 +159,22 @@ class TaskApiTest extends ApiTestSupport {
     }
 
     @Test
+    void patchTimeWithNullDateTakesDateFromTime() throws Exception {
+        String token = register("me@example.com");
+        long id = createTaskId(token, Map.of("title", "no date yet"));
+
+        java.util.Map<String, Object> patch = new java.util.HashMap<>();
+        patch.put("startAt", "2026-12-23T08:30:00Z");
+        patch.put("dueDate", null);
+        mvc.perform(patch("/api/tasks/" + id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toJson(patch)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dueDate").value("2026-12-23"));
+    }
+
+    @Test
     void patchCanClearStartTime() throws Exception {
         String token = register("me@example.com");
         long id = createTaskId(token, Map.of("title", "call", "startAt", "2026-12-23T04:30:00Z"));
