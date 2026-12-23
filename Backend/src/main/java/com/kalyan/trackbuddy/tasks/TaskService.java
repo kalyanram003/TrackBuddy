@@ -64,28 +64,25 @@ public class TaskService {
             if (title.isEmpty() || title.length() > 500) bad("title must be 1 to 500 characters");
             t.setTitle(title);
         }
-        if (body.has("notes")) t.setNotes(text(body, "notes"));
+        if (body.has("notes")) t.setNotes(textOrNull(body, "notes"));
         if (body.has("listId")) {
             if (body.get("listId").isNull()) bad("listId can not be null");
             t.setListId(lists.requireOwned(userId, body.get("listId").asLong()).getId());
         }
-        if (body.has("priority")) t.setPriority(parse(() -> Priority.valueOf(body.get("priority").asText())));
+        if (body.has("priority")) t.setPriority(priority(body.get("priority").asText()));
         if (body.has("durationMin")) {
             Integer d = body.get("durationMin").isNull() ? null : body.get("durationMin").asInt();
             if (d != null && (d < 1 || d > 1440)) bad("durationMin must be 1 to 1440");
             t.setDurationMin(d);
         }
-        if (body.has("startAt")) {
-            String s = text(body, "startAt");
-            t.setStartAt(s == null ? null : parse(() -> Instant.parse(s)));
-            if (t.getStartAt() != null && !body.has("dueDate")) t.setDueDate(dateOf(userId, t.getStartAt()));
+        if (body.has("startAt")) t.setStartAt(instantOrNull(body, "startAt"));
+        if (body.has("dueDate")) t.setDueDate(dateOrNull(body, "dueDate"));
+
+        // a task with a time always sits on the day of that time, unless a day was sent too
+        boolean timeChangedAlone = body.has("startAt") && !body.has("dueDate");
+        if (t.getStartAt() != null && (timeChangedAlone || t.getDueDate() == null)) {
+            t.setDueDate(dateOf(userId, t.getStartAt()));
         }
-        if (body.has("dueDate")) {
-            String s = text(body, "dueDate");
-            t.setDueDate(s == null ? null : parse(() -> LocalDate.parse(s)));
-        }
-        // a task with a time always sits on a day
-        if (t.getStartAt() != null && t.getDueDate() == null) t.setDueDate(dateOf(userId, t.getStartAt()));
         return TaskDto.of(t);
     }
 
@@ -138,16 +135,36 @@ public class TaskService {
         return at == null ? null : LocalDate.ofInstant(at, zone(userId));
     }
 
-    private static String text(JsonNode body, String field) {
+    private static String textOrNull(JsonNode body, String field) {
         JsonNode n = body.get(field);
         return n == null || n.isNull() ? null : n.asText();
     }
 
-    private static <T> T parse(java.util.function.Supplier<T> s) {
+    private static Instant instantOrNull(JsonNode body, String field) {
+        String s = textOrNull(body, field);
+        if (s == null) return null;
         try {
-            return s.get();
-        } catch (DateTimeParseException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid value: " + e.getMessage());
+            return Instant.parse(s);
+        } catch (DateTimeParseException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " must be a time like 2026-12-23T10:00:00Z");
+        }
+    }
+
+    private static LocalDate dateOrNull(JsonNode body, String field) {
+        String s = textOrNull(body, field);
+        if (s == null) return null;
+        try {
+            return LocalDate.parse(s);
+        } catch (DateTimeParseException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " must be a date like 2026-12-23");
+        }
+    }
+
+    private static Priority priority(String s) {
+        try {
+            return Priority.valueOf(s);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "priority must be LOW, NORMAL or HIGH");
         }
     }
 

@@ -13,6 +13,12 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     List<Task> findByUserIdAndDueDate(Long userId, LocalDate dueDate);
 
+    List<Task> findByUserIdAndCompletedAtIsNull(Long userId);
+
+    List<Task> findByListId(Long listId);
+
+    long countByListIdAndCompletedAtIsNull(Long listId);
+
     @Query("select t from Task t where t.userId = ?1 and t.completedAt is null and t.dueDate < ?2 order by t.dueDate, t.createdAt")
     List<Task> findOverdue(Long userId, LocalDate today);
 

@@ -216,6 +216,20 @@ class TaskApiTest extends ApiTestSupport {
     }
 
     @Test
+    void patchRejectsBadDateTimeAndPriority() throws Exception {
+        String token = register("me@example.com");
+        long id = createTaskId(token, Map.of("title", "x"));
+        for (Map<String, Object> bad : java.util.List.<Map<String, Object>>of(
+                Map.of("dueDate", "tomorrow"), Map.of("startAt", "10am"), Map.of("priority", "URGENT"))) {
+            mvc.perform(patch("/api/tasks/" + id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(toJson(bad)))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void blankTitleIs400() throws Exception {
         String token = register("me@example.com");
 

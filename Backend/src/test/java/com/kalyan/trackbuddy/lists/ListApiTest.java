@@ -99,6 +99,27 @@ class ListApiTest extends ApiTestSupport {
     }
 
     @Test
+    void listsShowOpenCount() throws Exception {
+        String token = register("me@example.com");
+        long work = createList(token, "Work");
+        for (String title : new String[] {"a", "b", "done one"}) {
+            mvc.perform(post("/api/tasks").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(toJson(Map.of("title", title, "listId", work))));
+        }
+        long doneId = jdbc.queryForObject("select id from tasks where title = 'done one'", Long.class);
+        mvc.perform(post("/api/tasks/" + doneId + "/complete").header(HttpHeaders.AUTHORIZATION, bearer(token)));
+
+        mvc.perform(get("/api/lists").header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(jsonPath("$[?(@.name == 'Work')].openCount").value(2))
+                .andExpect(jsonPath("$[?(@.name == 'Inbox')].openCount").value(0));
+        mvc.perform(patch("/api/lists/" + work).header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toJson(Map.of("name", "Job"))))
+                .andExpect(jsonPath("$.openCount").value(2));
+    }
+
+    @Test
     void inboxCannotBeDeleted() throws Exception {
         String token = register("me@example.com");
 
