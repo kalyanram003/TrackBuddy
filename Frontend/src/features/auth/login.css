@@ -1,0 +1,9 @@
+.login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+.login-stack { position: relative; width: min(420px, 100%); padding-bottom: 26px; }
+.login-sheet { display: grid; gap: 14px; padding: 32px 26px 24px; }
+.login h1 { margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.login .lede { margin: 0 0 8px; color: var(--ink2); }
+.login label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink2); }
+.login input { height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--rule); background: var(--sheet2); font-size: 16px; color: var(--ink); font-weight: 400; }
+.login .error { margin: 0; color: var(--danger); font-size: 14px; }
+.login .switch { min-height: 44px; color: var(--ink2); font-size: 14px; }
