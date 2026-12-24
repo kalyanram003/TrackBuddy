@@ -4,7 +4,8 @@ name: keep backend awake
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # off the :00 minute, github delays or drops runs at busy boundary minutes
+    - cron: "3,13,23,33,43,53 * * * *"
   workflow_dispatch:
 
 jobs:
@@ -17,4 +18,5 @@ jobs:
           BACKEND_URL: ${{ vars.BACKEND_URL }}
         run: |
           if [ -z "$BACKEND_URL" ]; then echo "BACKEND_URL not set, skipping"; exit 0; fi
-          curl -fsS --retry 3 --retry-delay 20 --max-time 120 "$BACKEND_URL/api/health"
+          # a cold start on render takes about 2-3 min and gives 502 meanwhile, so keep trying for up to 4 min
+          curl -fsS --retry 12 --retry-delay 20 --retry-all-errors --retry-max-time 240 --max-time 30 "$BACKEND_URL/api/health"
