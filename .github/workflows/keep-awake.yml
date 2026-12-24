@@ -4,8 +4,10 @@ name: keep backend awake
 
 on:
   schedule:
-    # off the :00 minute, github delays or drops runs at busy boundary minutes
-    - cron: "3,13,23,33,43,53 * * * *"
+    # 6 pings a day at 07:03, 10:33, 14:03, 17:33, 20:03, 22:33 ist (cron is utc)
+    # not every 10 min, so it stays well under render free hours. off the :00 minute as github delays those
+    - cron: "33 1,8,14 * * *"
+    - cron: "3 5,12,17 * * *"
   workflow_dispatch:
 
 jobs:
