@@ -1,13 +1,17 @@
-# render free sleeps after 15 min with no traffic, this pings it so it stays up
+# render free sleeps after 15 min with no traffic, this wakes it up and keeps it up in the busy hours
 # set the repo variable BACKEND_URL (settings > secrets and variables > actions > variables)
 name: keep backend awake
 
 on:
   schedule:
-    # 6 pings a day at 07:03, 10:33, 14:03, 17:33, 20:03, 22:33 ist (cron is utc)
-    # not every 10 min, so it stays well under render free hours. off the :00 minute as github delays those
-    - cron: "33 1,8,14 * * *"
-    - cron: "3 5,12,17 * * *"
+    # cron is utc, times below are ist. 32 pings a day
+    # every 10 min in the busy hours so it stays awake: 07:03-08:33, 17:33-19:03, 21:03-22:33
+    # single pings at 10:33 and 14:03. about 6 hours a day, well under render free hours
+    - cron: "33,43,53 1,15 * * *"
+    - cron: "3,13,23,33,43,53 2,12,16 * * *"
+    - cron: "3,13,23,33 13 * * *"
+    - cron: "3 3,5,17 * * *"
+    - cron: "33 8 * * *"
   workflow_dispatch:
 
 jobs:
